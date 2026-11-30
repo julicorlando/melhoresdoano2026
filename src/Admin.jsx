@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { generateResultImage } from "./resultImage.js";
 import { Logos, BrandLines } from "./Brand.jsx";
 import { formatLocal } from "../shared/schedule.js";
 
@@ -34,6 +35,11 @@ export default function Admin() {
   const [newCat, setNewCat] = useState({ emoji: "", title: "", desc: "" });
   const [catMsg, setCatMsg] = useState("");
   const [removing, setRemoving] = useState(null);
+  const [alias, setAlias] = useState({ from: "", to: "" });
+  const [aliasMsg, setAliasMsg] = useState("");
+  const [img, setImg] = useState(null);
+  const [imgBusy, setImgBusy] = useState(false);
+  const autoImg = useRef("");
 
   async function load(pw = password) {
     setLoading(true);
@@ -143,6 +149,60 @@ export default function Admin() {
     }
   }
 
+  async function addAlias(e) {
+    e.preventDefault();
+    setBusy(true);
+    setAliasMsg("");
+    try {
+      await adminAction({ action: "addAlias", ...alias });
+      setAliasMsg(`"${alias.from}" agora conta como "${alias.to}".`);
+      setAlias({ from: "", to: "" });
+      await load();
+    } catch (err) {
+      setAliasMsg(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeAlias(key) {
+    setBusy(true);
+    try {
+      await adminAction({ action: "removeAlias", key });
+      await load();
+    } catch (err) {
+      setAliasMsg(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isFinal = data ? data.voting.state === "after" || data.voting.state === "closed" : false;
+
+  async function makeImage(final = isFinal) {
+    setImgBusy(true);
+    try {
+      setImg({ url: await generateResultImage({ categories: data.categories, totalVoters: data.totalVoters, final }), final });
+    } finally {
+      setImgBusy(false);
+    }
+  }
+
+  // Quando a votação encerra, a imagem final é gerada sozinha (e atualizada a cada carregamento)
+  useEffect(() => {
+    if (data && isFinal && autoImg.current !== data.updatedAt) {
+      autoImg.current = data.updatedAt;
+      makeImage(true);
+    }
+  }, [data]); // eslint-disable-line
+
+  function downloadImage() {
+    const a = document.createElement("a");
+    a.href = img.url;
+    a.download = img.final ? "melhores-do-ano-2026-resultado-final.png" : "melhores-do-ano-2026-parcial.png";
+    a.click();
+  }
+
   function logout() {
     sessionStorage.removeItem(SS_KEY);
     setPassword("");
@@ -199,6 +259,63 @@ export default function Admin() {
           <div className="stat"><span className="stat-n">{totalVotes}</span><span className="stat-l">votos registrados</span></div>
           <div className="stat"><span className="stat-n">{data.categories.length}</span><span className="stat-l">categorias</span></div>
         </div>
+
+        <section className={`panel result-img ${isFinal ? "is-final" : ""}`}>
+          <div className="panel-head">
+            <h3 className="panel-title">{isFinal ? "🏆 Imagem do resultado final" : "Imagem do resultado"}</h3>
+            {isFinal && <span className="badge badge-open">Votação encerrada</span>}
+          </div>
+          <p className="panel-note">
+            {isFinal
+              ? "Gerada automaticamente com as categorias e os 3 primeiros de cada uma, já com os nomes juntados abaixo."
+              : `A imagem final aparece aqui sozinha quando a votação encerrar (${formatLocal(data.voting.end)}). Enquanto isso, dá para ver uma prévia com a parcial.`}
+          </p>
+          <div className="panel-foot">
+            {isFinal ? (
+              <button className="btn btn-ghost btn-sm" onClick={() => makeImage(true)} disabled={imgBusy}>{imgBusy ? "Gerando…" : "Gerar novamente"}</button>
+            ) : (
+              <button className="btn btn-ghost btn-sm" onClick={() => makeImage(false)} disabled={imgBusy}>{imgBusy ? "Gerando…" : "Gerar prévia (parcial)"}</button>
+            )}
+            {img && <button className="btn btn-primary btn-sm" onClick={downloadImage}>Baixar imagem</button>}
+          </div>
+          {img && <img className="result-preview" src={img.url} alt="Prévia da imagem do resultado" />}
+        </section>
+
+        <section className="panel aliases">
+          <div className="panel-head">
+            <h3 className="panel-title">Juntar nomes</h3>
+          </div>
+          <p className="panel-note">
+            Para quando a mesma pessoa foi escrita de jeitos diferentes (ex.: “Duda” → “Eduarda Campos”).
+            Os votos originais não mudam: só a contagem do ranking e da imagem. Dá para desfazer a qualquer momento.
+          </p>
+          <form className="alias-form" onSubmit={addAlias}>
+            <label className="field">
+              <span className="label">Nome digitado</span>
+              <input className="input input-sm" list="all-names" value={alias.from} placeholder="Ex.: Duda"
+                onChange={(e) => setAlias((a) => ({ ...a, from: e.target.value }))} required />
+            </label>
+            <span className="alias-arrow" aria-hidden="true">→</span>
+            <label className="field">
+              <span className="label">Contar como</span>
+              <input className="input input-sm" list="all-names" value={alias.to} placeholder="Ex.: Eduarda Campos"
+                onChange={(e) => setAlias((a) => ({ ...a, to: e.target.value }))} required />
+            </label>
+            <button className="btn btn-primary btn-sm" disabled={busy || !alias.from.trim() || !alias.to.trim()}>Juntar</button>
+            <datalist id="all-names">{(data.allNames || []).map((n) => <option key={n} value={n} />)}</datalist>
+          </form>
+          {aliasMsg && <p className="panel-msg">{aliasMsg}</p>}
+          {data.aliases?.length > 0 && (
+            <ul className="alias-list">
+              {data.aliases.map((a) => (
+                <li key={a.key}>
+                  <span>{a.from} <b>→</b> {a.to}</span>
+                  <button className="btn btn-link cat-rm" onClick={() => removeAlias(a.key)} disabled={busy}>Desfazer</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="controls">
           <form className="panel" onSubmit={saveSchedule}>
@@ -332,7 +449,7 @@ export default function Admin() {
                       {list.map((r, k) => (
                         <li key={r.name + k} className={r.votes === max ? "is-top" : ""}>
                           <span className="rk-pos">{k + 1}º</span>
-                          <span className="rk-name">{r.name}</span>
+                          <span className="rk-name" title={r.merged ? `Soma de: ${r.variants.join(", ")}` : undefined}>{r.name}{r.merged && <small className="rk-merged"> · {r.variants.length} grafias</small>}</span>
                           <span className="rk-bar"><span style={{ width: `${(r.votes / max) * 100}%` }} /></span>
                           <span className="rk-votes">{r.votes}</span>
                         </li>

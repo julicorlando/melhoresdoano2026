@@ -4,7 +4,9 @@ Votação online das 11 categorias do **Melhores do Ano 2026** (votação de 23 
 
 - `/` — página de votação: uma categoria por vez; a próxima só aparece depois do voto. Ao final, agradecimento + *save the date*.
 - `/admin` — resultados em tempo real (protegido por senha), ranking por categoria, exportação CSV,
-  agendamento da votação (abre/fecha automaticamente, ou abrir/fechar na hora) e botão para zerar todos os votos.
+  agendamento da votação (abre/fecha automaticamente, ou abrir/fechar na hora), botão para zerar todos os votos,
+  "Juntar nomes" (soma grafias diferentes da mesma pessoa sem alterar os votos) e imagem do resultado final
+  (categorias + 3 primeiros), gerada automaticamente quando a votação encerra.
 
 Cada visitante vota **uma vez por categoria** (identificação anônima salva no navegador e validada no servidor).
 Os nomes digitados são agrupados ignorando maiúsculas, acentos e espaços extras ("joão silva" = "João Silva").

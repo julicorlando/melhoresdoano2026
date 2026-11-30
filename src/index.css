@@ -322,6 +322,18 @@ button { font-family: inherit; }
 .btn-danger:not(:disabled):hover { background: #f0644d; }
 .reset-confirm { display: flex; flex-direction: column; gap: 10px; }
 
+/* Imagem do resultado e juntar nomes */
+.result-img, .aliases { margin-bottom: 26px; }
+.result-img.is-final { border-color: rgba(207, 214, 4, 0.6); }
+.result-preview { width: 100%; max-width: 540px; border-radius: 16px; border: 1px solid var(--line); align-self: center; }
+.alias-form { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 12px; align-items: end; }
+.alias-arrow { color: var(--lime); font-size: 26px; padding-bottom: 10px; }
+.alias-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 4px 18px; }
+.alias-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.alias-list b { color: var(--lime); }
+.rk-merged { color: var(--muted); font-weight: 400; font-size: 11px; }
+@media (max-width: 860px) { .alias-form { grid-template-columns: 1fr; } .alias-arrow { display: none; } }
+
 /* Gerenciar categorias */
 .cats { margin-bottom: 26px; }
 .cat-form { display: grid; grid-template-columns: 90px 1fr 1.4fr auto; gap: 12px; align-items: end; }

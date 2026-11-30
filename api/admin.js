@@ -2,12 +2,14 @@ import { pipeline, readBody } from "./_redis.js";
 import { LOCAL_RE, toMs, votingState } from "../shared/schedule.js";
 import { checkPassword } from "./_auth.js";
 import { getConfig, getCategories, saveCategories } from "./_config.js";
+import { pipeline as _p, hashToObject } from "./_redis.js";
+import { nameKey, displayName } from "../shared/categories.js";
 
 // Ações do administrador: salvar agendamento e zerar votação
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido" });
-  const { password, action, mode, start, end, confirm, id, title, desc, emoji } = readBody(req);
+  const { password, action, mode, start, end, confirm, id, title, desc, emoji, from, to, key } = readBody(req);
   if (!checkPassword(password)) return res.status(401).json({ error: "Senha incorreta." });
 
   try {
@@ -58,6 +60,34 @@ export default async function handler(req, res) {
       await saveCategories(next);
       await pipeline([["DEL", `votes:${id}`, `names:${id}`, `voters:${id}`]]);
       return res.status(200).json({ ok: true, categories: next });
+    }
+
+    // Juntar nomes: "from" passa a contar como "to" nos resultados (votos originais intactos)
+    if (action === "addAlias") {
+      const fk = nameKey(from);
+      let target = String(to || "").replace(/\s+/g, " ").trim();
+      if (fk.length < 2 || nameKey(target).length < 2) return res.status(400).json({ error: "Preencha os dois nomes." });
+      if (fk === nameKey(target)) return res.status(400).json({ error: "Os dois nomes são iguais." });
+      const [raw] = await _p([["HGETALL", "aliases"]]);
+      const current = hashToObject(raw);
+      // Se o destino já foi juntado a outro nome, usa o nome final (evita cadeias)
+      const targetAlias = current[nameKey(target)];
+      if (targetAlias) { try { target = JSON.parse(targetAlias).to; } catch {} }
+      if (nameKey(target) === fk) return res.status(400).json({ error: "Isso criaria um ciclo entre os nomes." });
+      const pretty = /[a-zà-ú]/.test(target) && /[A-ZÀ-Ú]/.test(target) ? target : displayName(target);
+      const cmds = [["HSET", "aliases", fk, JSON.stringify({ from: displayName(from), to: pretty })]];
+      // Quem já apontava para "from" passa a apontar para o novo destino
+      for (const [k, v] of Object.entries(current)) {
+        try { const a = JSON.parse(v); if (nameKey(a.to) === fk) cmds.push(["HSET", "aliases", k, JSON.stringify({ from: a.from, to: pretty })]); } catch {}
+      }
+      await _p(cmds);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "removeAlias") {
+      if (!key) return res.status(400).json({ error: "Informe o nome." });
+      await _p([["HDEL", "aliases", String(key)]]);
+      return res.status(200).json({ ok: true });
     }
 
     return res.status(400).json({ error: "Ação inválida." });
