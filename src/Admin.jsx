@@ -13,9 +13,13 @@ const STATE_LABEL = {
 const SS_KEY = "mda2026_admin";
 
 function toCsv(data) {
-  const rows = [["Categoria", "Posição", "Nome", "Votos"]];
+  const coName = data.companies?.find((c) => c.id === data.company)?.name || "Geral";
+  const rows = [["Categoria", "Empresa", "Posição", "Nome", "Votos"]];
   for (const c of data.categories) {
-    c.ranking.forEach((r, i) => rows.push([c.title, i + 1, r.name, r.votes]));
+    c.ranking.forEach((r, i) => rows.push([c.title, coName, i + 1, r.name, r.votes]));
+    for (const g of c.byCompany || []) {
+      g.ranking.forEach((r, i) => rows.push([c.title, g.name, i + 1, r.name, r.votes]));
+    }
   }
   return rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
 }
@@ -551,6 +555,27 @@ export default function Admin() {
                       <button className="btn btn-link" onClick={() => setOpen((o) => ({ ...o, [c.id]: !expanded }))}>
                         {expanded ? "Mostrar menos" : `Ver todos (${c.ranking.length})`}
                       </button>
+                    )}
+                    {c.byCompany?.length > 0 && (
+                      <div className="by-co">
+                        <p className="by-co-title">Por empresa</p>
+                        {c.byCompany.map((g) => (
+                          <div className="by-co-group" key={g.id}>
+                            <div className="by-co-head"><span>{g.name}</span><small>{g.total} {g.total === 1 ? "voto" : "votos"}</small></div>
+                            {g.ranking.length === 0 ? (
+                              <p className="result-empty">Nenhum voto.</p>
+                            ) : (
+                              <ol className="by-co-list">
+                                {g.ranking.slice(0, expanded ? g.ranking.length : 3).map((r, k) => (
+                                  <li key={r.name + k} className={r.votes === g.ranking[0].votes ? "is-top" : ""}>
+                                    <span className="rk-pos">{k + 1}º</span><span className="rk-name">{r.name}</span><span className="rk-votes">{r.votes}</span>
+                                  </li>
+                                ))}
+                              </ol>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </>
                 )}

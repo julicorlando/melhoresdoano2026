@@ -357,6 +357,15 @@ button { font-family: inherit; }
 .co-filter .seg-btn { flex: none; }
 .co-filter small { font-weight: 400; opacity: 0.75; }
 
+/* Ranking por empresa dentro de cada categoria */
+.by-co { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.by-co-title { grid-column: 1 / -1; margin: 0; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--lime); }
+.by-co-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.by-co-head small { color: var(--muted); font-weight: 400; font-size: 11px; white-space: nowrap; }
+.by-co-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.by-co-list li { display: grid; grid-template-columns: 24px 1fr auto; gap: 6px; font-size: 13px; }
+.by-co-list li.is-top .rk-name { color: var(--lime); font-weight: 600; }
+
 /* Gerenciar categorias */
 .cats { margin-bottom: 26px; }
 .cat-form { display: grid; grid-template-columns: 90px 1fr 1.4fr auto; gap: 12px; align-items: end; }
