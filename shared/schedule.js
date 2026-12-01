@@ -26,3 +26,14 @@ export function formatLocal(local) {
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y} às ${t}`;
 }
+
+// "23 a 30/11", "28/11 a 05/12" ou "23/11 às 09:00 a 30/11 às 18:00" (mostra hora só se não for o dia inteiro)
+export function formatPeriod(start, end) {
+  const [sd, st] = String(start).split("T");
+  const [ed, et] = String(end).split("T");
+  const [, sm, sday] = sd.split("-");
+  const [, em, eday] = ed.split("-");
+  const fullDay = st === "00:00" && (et === "23:59" || et === "00:00");
+  if (!fullDay) return `${sday}/${sm} às ${st} a ${eday}/${em} às ${et}`;
+  return sm === em ? `${sday} a ${eday}/${em}` : `${sday}/${sm} a ${eday}/${em}`;
+}

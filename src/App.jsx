@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES as DEFAULT_CATEGORIES } from "../shared/categories.js";
-import { formatLocal } from "../shared/schedule.js";
+import { formatLocal, formatPeriod } from "../shared/schedule.js";
 import { Logos, BrandLines } from "./Brand.jsx";
 
 const LS_ID = "mda2026_voter";
@@ -172,10 +172,12 @@ export default function App() {
               Chegou a hora de reconhecer quem fez o nosso ano mais divertido.
               São <strong>{CATEGORIES.length} categorias</strong> — é só digitar o nome da pessoa.
             </p>
-            <div className="period">
-              <span className="period-label">Votação</span>
-              <span className="period-dates">23 a 30/11</span>
-            </div>
+            {voting?.start && voting?.end && (
+              <div className="period">
+                <span className="period-label">Votação</span>
+                <span className="period-dates">{formatPeriod(voting.start, voting.end)}</span>
+              </div>
+            )}
             {voting?.state === "before" ? (
               <div className="notice">
                 <strong>A votação ainda não começou.</strong>
