@@ -237,7 +237,7 @@ button { font-family: inherit; }
 .choice.is-on .choice-box { background: var(--lime); border-color: var(--lime); }
 .choice.is-on .choice-box svg { opacity: 1; }
 
-/* ---------- Agradecimento + Save the date ---------- */
+/* ---------- Agradecimento ---------- */
 .thanks { max-width: 540px; text-align: center; }
 .check { width: 76px; height: 76px; margin: 0 auto 20px; }
 .check svg { width: 100%; height: 100%; fill: none; stroke: var(--lime); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -262,6 +262,7 @@ button { font-family: inherit; }
 .std-label { font-size: 13px; letter-spacing: 0.4em; text-transform: uppercase; font-weight: 600; }
 .std-date { font-weight: 800; font-size: clamp(48px, 14vw, 78px); line-height: 1; letter-spacing: -0.02em; display: flex; align-items: baseline; }
 .std-date i { font-style: normal; color: var(--blue-600); margin: 0 2px; }
+.std-msg { font-family: var(--lora); font-size: 19px; line-height: 1.5; margin: 4px 6px 6px; max-width: 420px; }
 .std-sub { font-family: var(--lora); font-style: italic; font-size: 17px; margin-bottom: 10px; }
 .std .btn-ghost { color: var(--navy-900); border-color: rgba(12, 36, 51, 0.4); }
 .std .btn-ghost:hover { background: var(--navy-900); color: var(--lime); border-color: var(--navy-900); }

@@ -1,8 +1,8 @@
 # Melhores do Ano 2026 · Petribu · Shopping Carpina
 
-Votação online das 11 categorias do **Melhores do Ano 2026** (votação de 23 a 30/11, save the date 11/12/2026).
+Votação online das 11 categorias do **Melhores do Ano 2026**.
 
-- `/` — página de votação: uma categoria por vez; a próxima só aparece depois do voto. Ao final, agradecimento + *save the date*.
+- `/` — página de votação: uma categoria por vez; a próxima só aparece depois do voto. Ao final, mensagem de agradecimento pela participação.
 - `/admin` — resultados em tempo real (protegido por senha), ranking por categoria, exportação CSV,
   agendamento da votação (abre/fecha automaticamente, ou abrir/fechar na hora), botão para zerar todos os votos,
   "Juntar nomes" (soma grafias diferentes da mesma pessoa sem alterar os votos) e imagem do resultado final

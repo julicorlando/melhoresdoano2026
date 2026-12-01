@@ -34,23 +34,6 @@ function saveLocalVoted(list) {
   try { localStorage.setItem(LS_VOTED, JSON.stringify(list)); } catch {}
 }
 
-function downloadIcs() {
-  const ics = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Petribu//Melhores do Ano 2026//PT",
-    "BEGIN:VEVENT",
-    `UID:melhores-do-ano-2026-${Date.now()}@petribu`,
-    "DTSTAMP:20261118T000000Z",
-    "DTSTART;VALUE=DATE:20261211", "DTEND;VALUE=DATE:20261212",
-    "SUMMARY:Melhores do Ano 2026 – Save the date",
-    "DESCRIPTION:Petribu · Shopping Carpina",
-    "END:VEVENT", "END:VCALENDAR",
-  ].join("\r\n");
-  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-  const a = document.createElement("a");
-  a.href = url; a.download = "melhores-do-ano-2026.ics"; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export default function App() {
   const voterId = useMemo(getVoterId, []);
   const [voted, setVoted] = useState(readLocalVoted);
@@ -292,19 +275,18 @@ export default function App() {
             <div className="check" aria-hidden="true">
               <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M15 27 l7 7 l15 -16" /></svg>
             </div>
-            <h2 className="thanks-title">Obrigado por votar!</h2>
+            <h2 className="thanks-title">Obrigado por participar!</h2>
             <p className="lead">
               Seus votos nas {CATEGORIES.length} categorias foram registrados.
-              Agora é torcer — os vencedores serão revelados em breve.
             </p>
 
             <div className="std">
-              <span className="std-label">Save the date</span>
-              <div className="std-date">
-                <span>11</span><i>.</i><span>12</span><i>.</i><span>2026</span>
-              </div>
-              <span className="std-sub">Melhores do Ano 2026</span>
-              <button className="btn btn-ghost" onClick={downloadIcs}>Adicionar à agenda</button>
+              <span className="std-label">Muito obrigado 💛</span>
+              <p className="std-msg">
+                Sua participação faz do Melhores do Ano uma celebração de todo o time.
+                Obrigado por reconhecer quem faz a diferença no dia a dia!
+              </p>
+              <span className="std-sub">Petribu · Shopping Carpina</span>
             </div>
           </section>
         )}
