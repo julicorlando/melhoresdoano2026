@@ -94,7 +94,7 @@ export async function generateResultImage({ categories, totalVoters, final = tru
   const cardH = 62 + maxRows * 36 + 14 + (anyExtra ? 16 : 0);
   const gridRows = Math.ceil(prepared.length / cols);
   const headerH = 330;
-  const footerH = 130;
+  const footerH = 70;
   const H = headerH + gridRows * cardH + (gridRows - 1) * GAP + footerH;
 
   const scale = 2;
@@ -239,17 +239,6 @@ export async function generateResultImage({ categories, totalVoters, final = tru
       ctx.fillText(`+${c.extra} empatado(s) com ${c.rows[c.rows.length - 1].votes} votos`, x + 54, y + cardH - 14);
     }
   });
-
-  // Rodapé
-  const fy = H - footerH + 62;
-  ctx.textAlign = "center";
-  ctx.font = '300 28px "Heebo", sans-serif';
-  ctx.fillStyle = C.white;
-  const totalVotes = categories.reduce((s, c) => s + (c.total || 0), 0);
-  ctx.fillText(`${totalVoters} participantes · ${totalVotes} votos · ${categories.length} categorias`, W / 2, fy);
-  ctx.font = '600 20px "Heebo", sans-serif';
-  ctx.fillStyle = C.lime;
-  ctx.fillText("Petribu · Shopping Carpina · Feito pra você!", W / 2, fy + 38);
 
   return canvas.toDataURL("image/png");
 }
