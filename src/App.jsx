@@ -288,7 +288,7 @@ export default function App() {
                 Sua participação faz do Melhores do Ano uma celebração de todo o time.
                 Obrigado por reconhecer quem faz a diferença no dia a dia!
               </p>
-              <span className="std-sub">Petribu · Shopping Carpina</span>
+              <span className="std-sub">Petribu Desenvolvimento Urbano</span>
             </div>
           </section>
         )}
