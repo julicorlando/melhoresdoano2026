@@ -228,7 +228,20 @@ export default function Admin() {
   async function makeImage(final = isFinal) {
     setImgBusy(true);
     try {
-      setImg({ url: await generateResultImage({ categories: data.categories, totalVoters: data.totalVoters, final, companyName: data.companies?.find((c) => c.id === data.company)?.name }), final });
+      const slug = (n) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const base = final ? "melhores-do-ano-2026-resultado-final" : "melhores-do-ano-2026-parcial";
+      const list = [];
+      if (!data.company && data.companies?.length) {
+        // Cada empresa tem o seu ganhador: uma imagem por empresa
+        for (const [j, co] of data.companies.entries()) {
+          const cats = data.categories.map((c) => ({ ...c, ranking: c.byCompany?.[j]?.ranking || [], total: c.byCompany?.[j]?.total || 0 }));
+          list.push({ name: co.name, file: `${base}-${slug(co.name)}.png`, url: await generateResultImage({ categories: cats, totalVoters: co.voters, final, companyName: co.name }) });
+        }
+      } else {
+        const coName = data.companies?.find((c) => c.id === data.company)?.name;
+        list.push({ name: coName || "Geral", file: `${base}${coName ? `-${slug(coName)}` : ""}.png`, url: await generateResultImage({ categories: data.categories, totalVoters: data.totalVoters, final, companyName: coName }) });
+      }
+      setImg({ final, list });
     } finally {
       setImgBusy(false);
     }
@@ -242,12 +255,10 @@ export default function Admin() {
     }
   }, [data]); // eslint-disable-line
 
-  function downloadImage() {
+  function downloadImage(item) {
     const a = document.createElement("a");
-    a.href = img.url;
-    const coName = data.companies?.find((c) => c.id === data.company)?.name;
-    const suffix = coName ? `-${coName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
-    a.download = `${img.final ? "melhores-do-ano-2026-resultado-final" : "melhores-do-ano-2026-parcial"}${suffix}.png`;
+    a.href = item.url;
+    a.download = item.file;
     a.click();
   }
 
@@ -330,7 +341,7 @@ export default function Admin() {
           </div>
           <p className="panel-note">
             {isFinal
-              ? "Gerada automaticamente com as categorias e os 3 primeiros de cada uma, já com os nomes juntados abaixo."
+              ? data.companies?.length && !data.company ? "Uma imagem por empresa, com o top 3 de cada categoria — gerada automaticamente, já com os nomes juntados." : "Gerada automaticamente com as categorias e os 3 primeiros de cada uma, já com os nomes juntados abaixo."
               : `A imagem final aparece aqui sozinha quando a votação encerrar (${formatLocal(data.voting.end)}). Enquanto isso, dá para ver uma prévia com a parcial.`}
           </p>
           <div className="panel-foot">
@@ -339,9 +350,20 @@ export default function Admin() {
             ) : (
               <button className="btn btn-ghost btn-sm" onClick={() => makeImage(false)} disabled={imgBusy}>{imgBusy ? "Gerando…" : "Gerar prévia (parcial)"}</button>
             )}
-            {img && <button className="btn btn-primary btn-sm" onClick={downloadImage}>Baixar imagem</button>}
           </div>
-          {img && <img className="result-preview" src={img.url} alt="Prévia da imagem do resultado" />}
+          {img && (
+            <div className="result-previews">
+              {img.list.map((it) => (
+                <figure key={it.file}>
+                  <img className="result-preview" src={it.url} alt={`Imagem do resultado — ${it.name}`} />
+                  <figcaption>
+                    <span>{it.name}</span>
+                    <button className="btn btn-primary btn-sm" onClick={() => downloadImage(it)}>Baixar imagem</button>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="panel aliases">
@@ -537,10 +559,26 @@ export default function Admin() {
                   <p className="result-empty">Nenhum voto ainda.</p>
                 ) : (
                   <>
-                    <div className="winner">
-                      <span className="winner-label">{leaders.length > 1 ? "Empate na liderança" : "Liderando"}</span>
-                      <span className="winner-name">{leaders.map((l) => l.name).join(" · ")}</span>
-                    </div>
+                    {c.byCompany?.length > 0 ? (
+                      <div className="winners-co">
+                        {c.byCompany.map((g) => {
+                          const top = g.ranking.filter((r) => r.votes === g.ranking[0]?.votes);
+                          return (
+                            <div className="winner" key={g.id}>
+                              <span className="winner-label">{g.name}{top.length > 1 ? " · empate" : ""}</span>
+                              <span className="winner-name">{top.length ? top.map((l) => l.name).join(" · ") : "—"}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="winner">
+                        <span className="winner-label">{leaders.length > 1 ? "Empate na liderança" : "Liderando"}</span>
+                        <span className="winner-name">{leaders.map((l) => l.name).join(" · ")}</span>
+                      </div>
+                    )}
+                    {c.byCompany?.length > 0 ? null : (
+                      <>
                     <ol className="ranking">
                       {list.map((r, k) => (
                         <li key={r.name + k} className={r.votes === max ? "is-top" : ""}>
@@ -556,9 +594,11 @@ export default function Admin() {
                         {expanded ? "Mostrar menos" : `Ver todos (${c.ranking.length})`}
                       </button>
                     )}
+                      </>
+                    )}
                     {c.byCompany?.length > 0 && (
                       <div className="by-co">
-                        <p className="by-co-title">Por empresa</p>
+                        <p className="by-co-title">Top 3 por empresa</p>
                         {c.byCompany.map((g) => (
                           <div className="by-co-group" key={g.id}>
                             <div className="by-co-head"><span>{g.name}</span><small>{g.total} {g.total === 1 ? "voto" : "votos"}</small></div>
@@ -576,6 +616,21 @@ export default function Admin() {
                           </div>
                         ))}
                       </div>
+                    )}
+                    {c.byCompany?.length > 0 && (
+                      <details className="geral">
+                        <summary>Soma de todas as empresas ({c.total} {c.total === 1 ? "voto" : "votos"})</summary>
+                        <ol className="ranking">
+                          {list.map((r, k) => (
+                            <li key={r.name + k} className={r.votes === max ? "is-top" : ""}>
+                              <span className="rk-pos">{k + 1}º</span>
+                              <span className="rk-name">{r.name}</span>
+                              <span className="rk-bar"><span style={{ width: `${(r.votes / max) * 100}%` }} /></span>
+                              <span className="rk-votes">{r.votes}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
                     )}
                   </>
                 )}
