@@ -23,3 +23,18 @@ export async function getCategories() {
 export async function saveCategories(list) {
   await pipeline([["SET", "categories", JSON.stringify(list)]]);
 }
+
+// Empresas cadastradas pelo admin (pergunta "A qual empresa você pertence?")
+export async function getCompanies() {
+  const [raw] = await pipeline([["GET", "companies"]]);
+  try {
+    const list = JSON.parse(raw || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveCompanies(list) {
+  await pipeline([["SET", "companies", JSON.stringify(list)]]);
+}

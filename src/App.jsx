@@ -6,6 +6,7 @@ import { Logos, BrandLines } from "./Brand.jsx";
 const LS_ID = "mda2026_voter";
 const LS_VOTED = "mda2026_voted";
 const LS_EPOCH = "mda2026_epoch";
+const LS_COMPANY = "mda2026_company";
 
 function getVoterId() {
   let id = null;
@@ -20,6 +21,10 @@ function getVoterId() {
   try { localStorage.setItem(LS_ID, id); } catch {}
   document.cookie = `mda2026_voter=${encodeURIComponent(id)}; max-age=${60 * 60 * 24 * 365}; path=/; SameSite=Lax`;
   return id;
+}
+
+function readCompany() {
+  try { return localStorage.getItem(LS_COMPANY); } catch { return null; }
 }
 
 function readLocalVoted() {
@@ -57,6 +62,14 @@ export default function App() {
   const [anim, setAnim] = useState("in");
   const [voting, setVoting] = useState(null);
   const [CATEGORIES, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [companies, setCompanies] = useState([]);
+  const [company, setCompany] = useState(() => { try { return localStorage.getItem(LS_COMPANY); } catch { return null; } });
+  const [pick, setPick] = useState(null);
+
+  function chooseCompany(id) {
+    setCompany(id);
+    try { id ? localStorage.setItem(LS_COMPANY, id) : localStorage.removeItem(LS_COMPANY); } catch {}
+  }
   const inputRef = useRef(null);
 
   // Sincroniza com o servidor (garante 1 voto por categoria mesmo trocando de aba)
@@ -66,6 +79,12 @@ export default function App() {
       .then((d) => {
         if (d?.voting) setVoting(d.voting);
         if (Array.isArray(d?.categories) && d.categories.length) setCategories(d.categories);
+        if (Array.isArray(d?.companies)) {
+          setCompanies(d.companies);
+          // Empresa já registrada no servidor tem prioridade; se a salva no navegador não existe mais, pergunta de novo
+          if (d.company && d.companies.some((c) => c.id === d.company)) chooseCompany(d.company);
+          else if (!d.companies.some((c) => c.id === readCompany())) chooseCompany(null);
+        }
         if (d?.voted) {
           let local = readLocalVoted();
           // Votação foi zerada pelo admin: descarta o progresso salvo no navegador
@@ -73,6 +92,7 @@ export default function App() {
           try { storedEpoch = localStorage.getItem(LS_EPOCH); } catch {}
           if (d.epoch && storedEpoch !== String(d.epoch)) {
             local = [];
+            chooseCompany(null);
             try { localStorage.setItem(LS_EPOCH, String(d.epoch)); } catch {}
             if (storedEpoch !== null) setStarted(false);
           }
@@ -87,6 +107,7 @@ export default function App() {
   }, [voterId]);
 
   const pending = CATEGORIES.filter((c) => !voted.includes(c.id));
+  const needsCompany = companies.length > 0 && !companies.some((c) => c.id === company);
   const votedCount = CATEGORIES.length - pending.length;
   const current = pending[0];
   const index = current ? CATEGORIES.indexOf(current) : CATEGORIES.length;
@@ -121,10 +142,11 @@ export default function App() {
       const r = await fetch("/api/vote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ voterId, categoryId: current.id, name: value }),
+        body: JSON.stringify({ voterId, categoryId: current.id, name: value, company }),
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok || d.alreadyVoted) markVoted(current.id);
+      else if (d.needCompany) { chooseCompany(null); setError(""); }
       else if (d.state) { setVoting((v) => ({ ...(v || {}), state: d.state })); setError(d.error); }
       else setError(d.error || "Não foi possível registrar seu voto. Tente novamente.");
     } catch {
@@ -203,7 +225,31 @@ export default function App() {
           </section>
         )}
 
-        {started && !loading && !done && (!voting || voting.state === "open") && (
+        {started && !loading && !done && needsCompany && (!voting || voting.state === "open") && (
+          <section className="vote slide-in" key="empresa">
+            <div className="card">
+              <p className="eyebrow">Antes de começar</p>
+              <h2 className="card-title">A qual empresa você pertence?</h2>
+              <p className="card-desc">Marque uma opção. Ela vale para todos os seus votos.</p>
+              <div className="choices" role="radiogroup" aria-label="Empresa">
+                {companies.map((c) => (
+                  <button type="button" key={c.id} role="radio" aria-checked={pick === c.id}
+                    className={`choice ${pick === c.id ? "is-on" : ""}`} onClick={() => setPick(c.id)}>
+                    <span className="choice-box" aria-hidden="true">
+                      <svg viewBox="0 0 20 20"><path d="M4 10.5 l4 4 l8 -9" /></svg>
+                    </span>
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              <button className="btn btn-primary btn-block" disabled={!pick} onClick={() => chooseCompany(pick)}>
+                Continuar
+              </button>
+            </div>
+          </section>
+        )}
+
+        {started && !loading && !done && !needsCompany && (!voting || voting.state === "open") && (
           <section className={`vote ${anim === "in" ? "slide-in" : "slide-out"}`} key={current.id}>
             <div className="progress" aria-label={`Progresso: ${progress}%`}>
               <div className="progress-bar" style={{ width: `${progress}%` }} />

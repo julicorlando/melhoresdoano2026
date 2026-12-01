@@ -73,7 +73,7 @@ export function podium(ranking) {
   return { rows: out.slice(0, 4), extra };
 }
 
-export async function generateResultImage({ categories, totalVoters, final = true }) {
+export async function generateResultImage({ categories, totalVoters, final = true, companyName = "" }) {
   await Promise.all([
     document.fonts.load('200 60px "Heebo"'),
     document.fonts.load('300 30px "Heebo"'),
@@ -137,8 +137,9 @@ export async function generateResultImage({ categories, totalVoters, final = tru
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = C.lime;
-  ctx.font = '500 20px "Heebo", sans-serif';
-  const eyebrow = (final ? "MELHORES DO ANO 2026 · RESULTADO FINAL" : "MELHORES DO ANO 2026 · PARCIAL").split("").join("  ");
+  const eyebrowText = `${final ? "MELHORES DO ANO 2026 · RESULTADO FINAL" : "MELHORES DO ANO 2026 · PARCIAL"}${companyName ? ` · ${companyName.toUpperCase()}` : ""}`;
+  ctx.font = `500 ${eyebrowText.length > 48 ? 17 : 20}px "Heebo", sans-serif`;
+  const eyebrow = eyebrowText.split("").join("\u200A\u200A");
   ctx.fillText(eyebrow, W / 2, 168);
 
   const t1 = final ? "Os grandes " : "Quem está ";

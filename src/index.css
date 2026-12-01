@@ -222,6 +222,21 @@ button { font-family: inherit; }
 .input:focus { border-color: var(--lime); box-shadow: 0 0 0 4px rgba(207, 214, 4, 0.15); }
 .error { color: #ffb4a8; font-size: 14px; margin: -8px 0 14px; }
 
+/* ---------- Pergunta da empresa ---------- */
+.choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; position: relative; }
+.choice {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; cursor: pointer;
+  font-family: var(--heebo); font-weight: 400; font-size: 19px; color: var(--white);
+  background: rgba(12, 36, 51, 0.55); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 16px; padding: 16px 18px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.choice:hover { border-color: rgba(207, 214, 4, 0.6); }
+.choice.is-on { border-color: var(--lime); background: rgba(207, 214, 4, 0.1); }
+.choice-box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid rgba(255, 255, 255, 0.45); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.choice-box svg { width: 16px; height: 16px; fill: none; stroke: var(--navy-900); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.choice.is-on .choice-box { background: var(--lime); border-color: var(--lime); }
+.choice.is-on .choice-box svg { opacity: 1; }
+
 /* ---------- Agradecimento + Save the date ---------- */
 .thanks { max-width: 540px; text-align: center; }
 .check { width: 76px; height: 76px; margin: 0 auto 20px; }
@@ -333,6 +348,14 @@ button { font-family: inherit; }
 .alias-list b { color: var(--lime); }
 .rk-merged { color: var(--muted); font-weight: 400; font-size: 11px; }
 @media (max-width: 860px) { .alias-form { grid-template-columns: 1fr; } .alias-arrow { display: none; } }
+
+/* Empresas */
+.companies { margin-bottom: 26px; }
+.co-form { display: grid; grid-template-columns: 1fr auto; gap: 12px; max-width: 560px; }
+.co-filter { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.co-filter .seg { align-self: flex-start; }
+.co-filter .seg-btn { flex: none; }
+.co-filter small { font-weight: 400; opacity: 0.75; }
 
 /* Gerenciar categorias */
 .cats { margin-bottom: 26px; }

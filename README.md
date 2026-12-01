@@ -7,6 +7,8 @@ Votação online das 11 categorias do **Melhores do Ano 2026** (votação de 23 
   agendamento da votação (abre/fecha automaticamente, ou abrir/fechar na hora), botão para zerar todos os votos,
   "Juntar nomes" (soma grafias diferentes da mesma pessoa sem alterar os votos) e imagem do resultado final
   (categorias + 3 primeiros), gerada automaticamente quando a votação encerra.
+- Empresas: o admin cadastra as empresas; antes do 1º voto a pessoa responde "A qual empresa você pertence?".
+  O admin filtra ranking, números e imagem por empresa (Geral / cada empresa).
 
 Cada visitante vota **uma vez por categoria** (identificação anônima salva no navegador e validada no servidor).
 Os nomes digitados são agrupados ignorando maiúsculas, acentos e espaços extras ("joão silva" = "João Silva").

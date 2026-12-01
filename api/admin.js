@@ -1,7 +1,7 @@
 import { pipeline, readBody } from "./_redis.js";
 import { LOCAL_RE, toMs, votingState } from "../shared/schedule.js";
 import { checkPassword } from "./_auth.js";
-import { getConfig, getCategories, saveCategories } from "./_config.js";
+import { getConfig, getCategories, saveCategories, getCompanies, saveCompanies } from "./_config.js";
 import { pipeline as _p, hashToObject } from "./_redis.js";
 import { nameKey, displayName } from "../shared/categories.js";
 
@@ -9,7 +9,7 @@ import { nameKey, displayName } from "../shared/categories.js";
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido" });
-  const { password, action, mode, start, end, confirm, id, title, desc, emoji, from, to, key } = readBody(req);
+  const { password, action, mode, start, end, confirm, id, title, desc, emoji, from, to, key, name } = readBody(req);
   if (!checkPassword(password)) return res.status(401).json({ error: "Senha incorreta." });
 
   try {
@@ -29,8 +29,15 @@ export default async function handler(req, res) {
       for (let i = 0; i < ids.length; i += 500) {
         await pipeline([["DEL", ...ids.slice(i, i + 500).map((id) => `voter:${id}`)]]);
       }
-      const keys = ["voters:all"];
-      for (const c of await getCategories()) keys.push(`votes:${c.id}`, `names:${c.id}`, `voters:${c.id}`);
+      const keys = ["voters:all", "voter-company"];
+      const cats = await getCategories();
+      const [everCo] = await pipeline([["SMEMBERS", "companies:ever"]]);
+      const coIds = Array.isArray(everCo) ? everCo : [];
+      for (const co of coIds) keys.push(`voters:all:${co}`);
+      for (const c of cats) {
+        keys.push(`votes:${c.id}`, `names:${c.id}`, `voters:${c.id}`);
+        for (const co of coIds) keys.push(`votes:${c.id}:${co}`, `voters:${c.id}:${co}`);
+      }
       // Se o epoch ainda não existe, começa em 1 antes de incrementar
       await pipeline([["DEL", ...keys], ["HSETNX", "config", "epoch", "1"], ["HINCRBY", "config", "epoch", 1]]);
       return res.status(200).json({ ok: true, removedVoters: ids.length });
@@ -81,6 +88,25 @@ export default async function handler(req, res) {
         try { const a = JSON.parse(v); if (nameKey(a.to) === fk) cmds.push(["HSET", "aliases", k, JSON.stringify({ from: a.from, to: pretty })]); } catch {}
       }
       await _p(cmds);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "addCompany") {
+      const n = String(name || "").replace(/\s+/g, " ").trim();
+      if (n.length < 2 || n.length > 50) return res.status(400).json({ error: "O nome da empresa precisa ter entre 2 e 50 caracteres." });
+      const list = await getCompanies();
+      if (list.some((c) => c.name.toLowerCase() === n.toLowerCase())) return res.status(400).json({ error: "Essa empresa já está cadastrada." });
+      const slug = n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
+      const newId = `${slug || "empresa"}-${Date.now().toString(36)}`;
+      await saveCompanies([...list, { id: newId, name: n }]);
+      await pipeline([["SADD", "companies:ever", newId]]);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "removeCompany") {
+      const list = await getCompanies();
+      if (!list.some((c) => c.id === id)) return res.status(404).json({ error: "Empresa não encontrada." });
+      await saveCompanies(list.filter((c) => c.id !== id));
       return res.status(200).json({ ok: true });
     }
 

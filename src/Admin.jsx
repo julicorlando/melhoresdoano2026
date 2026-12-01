@@ -40,15 +40,19 @@ export default function Admin() {
   const [img, setImg] = useState(null);
   const [imgBusy, setImgBusy] = useState(false);
   const autoImg = useRef("");
+  const [coFilter, setCoFilter] = useState("");
+  const [newCo, setNewCo] = useState("");
+  const [coMsg, setCoMsg] = useState("");
+  const [removingCo, setRemovingCo] = useState(null);
 
-  async function load(pw = password) {
+  async function load(pw = password, company = coFilter) {
     setLoading(true);
     setError("");
     try {
       const r = await fetch("/api/results", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: pw }),
+        body: JSON.stringify({ password: pw, company: company || undefined }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -149,6 +153,44 @@ export default function Admin() {
     }
   }
 
+  function changeFilter(id) {
+    setCoFilter(id);
+    setImg(null);
+    autoImg.current = "";
+    load(password, id);
+  }
+
+  async function addCompany(e) {
+    e.preventDefault();
+    setBusy(true);
+    setCoMsg("");
+    try {
+      await adminAction({ action: "addCompany", name: newCo });
+      setCoMsg(`"${newCo.trim()}" adicionada. Ela já aparece na pergunta para quem for votar.`);
+      setNewCo("");
+      await load();
+    } catch (err) {
+      setCoMsg(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeCompany(id) {
+    setBusy(true);
+    setCoMsg("");
+    try {
+      await adminAction({ action: "removeCompany", id });
+      setRemovingCo(null);
+      if (coFilter === id) setCoFilter("");
+      await load(password, coFilter === id ? "" : coFilter);
+    } catch (err) {
+      setCoMsg(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function addAlias(e) {
     e.preventDefault();
     setBusy(true);
@@ -182,7 +224,7 @@ export default function Admin() {
   async function makeImage(final = isFinal) {
     setImgBusy(true);
     try {
-      setImg({ url: await generateResultImage({ categories: data.categories, totalVoters: data.totalVoters, final }), final });
+      setImg({ url: await generateResultImage({ categories: data.categories, totalVoters: data.totalVoters, final, companyName: data.companies?.find((c) => c.id === data.company)?.name }), final });
     } finally {
       setImgBusy(false);
     }
@@ -199,7 +241,9 @@ export default function Admin() {
   function downloadImage() {
     const a = document.createElement("a");
     a.href = img.url;
-    a.download = img.final ? "melhores-do-ano-2026-resultado-final.png" : "melhores-do-ano-2026-parcial.png";
+    const coName = data.companies?.find((c) => c.id === data.company)?.name;
+    const suffix = coName ? `-${coName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}` : "";
+    a.download = `${img.final ? "melhores-do-ano-2026-resultado-final" : "melhores-do-ano-2026-parcial"}${suffix}.png`;
     a.click();
   }
 
@@ -253,6 +297,21 @@ export default function Admin() {
         </div>
 
         {error && <p className="error">{error}</p>}
+
+        {data.companies?.length > 0 && (
+          <div className="co-filter" role="tablist" aria-label="Filtrar por empresa">
+            <span className="label">Ver resultados de</span>
+            <div className="seg">
+              <button type="button" role="tab" aria-selected={!coFilter} className={`seg-btn ${!coFilter ? "is-on" : ""}`} onClick={() => changeFilter("")}>Geral</button>
+              {data.companies.map((c) => (
+                <button type="button" role="tab" key={c.id} aria-selected={coFilter === c.id}
+                  className={`seg-btn ${coFilter === c.id ? "is-on" : ""}`} onClick={() => changeFilter(c.id)}>
+                  {c.name} <small>({c.voters})</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="stats">
           <div className="stat"><span className="stat-n">{data.totalVoters}</span><span className="stat-l">participantes</span></div>
@@ -376,6 +435,39 @@ export default function Admin() {
             )}
             {resetMsg && <p className="panel-msg">{resetMsg}</p>}
           </div>
+        </section>
+
+        <section className="panel companies">
+          <div className="panel-head">
+            <h3 className="panel-title">Empresas ({data.companies?.length || 0})</h3>
+          </div>
+          <p className="panel-note">
+            Quem for votar responde primeiro “A qual empresa você pertence?” com estas opções.
+            Sem nenhuma empresa cadastrada, a pergunta não aparece.
+          </p>
+          <form className="co-form" onSubmit={addCompany}>
+            <input className="input input-sm" value={newCo} placeholder="Nome da empresa" maxLength={50}
+              onChange={(e) => setNewCo(e.target.value)} aria-label="Nome da empresa" />
+            <button className="btn btn-primary btn-sm" disabled={busy || newCo.trim().length < 2}>Adicionar</button>
+          </form>
+          {coMsg && <p className="panel-msg">{coMsg}</p>}
+          {data.companies?.length > 0 && (
+            <ul className="alias-list">
+              {data.companies.map((c) => (
+                <li key={c.id}>
+                  <span>{c.name} <small className="rk-merged">· {c.voters} participante(s)</small></span>
+                  {removingCo === c.id ? (
+                    <span className="cat-actions">
+                      <button className="btn btn-danger btn-xs" disabled={busy} onClick={() => removeCompany(c.id)}>Remover</button>
+                      <button className="btn btn-link" onClick={() => setRemovingCo(null)}>Cancelar</button>
+                    </span>
+                  ) : (
+                    <button className="btn btn-link cat-rm" onClick={() => setRemovingCo(c.id)}>Remover</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="panel cats">
